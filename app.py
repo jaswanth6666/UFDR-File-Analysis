@@ -20,13 +20,8 @@ YOUR_GOOGLE_API_KEY = st.secrets["GOOGLE_API_KEY"]
 # --------------------------------
 
 # Configure the Gemini model
-try:
-    genai.configure(api_key=YOUR_GOOGLE_API_KEY)
-    model = genai.GenerativeModel('gemini-1.5-flash-latest')
-except Exception as e:
-    # We show a more user-friendly error if the key is missing or invalid in the deployed app
-    st.error("Could not configure the Online AI Analyst. Please ensure the GOOGLE_API_KEY is set correctly in your Streamlit secrets.")
-    model = None
+genai.configure(api_key=YOUR_GOOGLE_API_KEY)
+model = genai.GenerativeModel('gemini-2.5-flash')
 
 nlp = spacy.load('en_core_web_sm')
 SUSPICIOUS_KEYWORDS = ['parcel', 'meeting', 'samaan', 'payment', 'delivery', 'weapon', 'attack', 'shipment', 'guest']
