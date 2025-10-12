@@ -70,7 +70,7 @@ YOUR_GOOGLE_API_KEY = st.secrets["GOOGLE_API_KEY"]
 try:
     genai.configure(api_key=YOUR_GOOGLE_API_KEY)
     # --- CRITICAL BUG FIX: Corrected the model name ---
-    model = genai.GenerativeModel('gemini-1.5-pro-latest')
+    model = genai.GenerativeModel('gemini-2.5-flash')
 except Exception as e:
     st.error(f"Error configuring AI model. Please check API key. Details: {e}")
     model = None
