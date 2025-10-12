@@ -15,7 +15,7 @@ import textwrap
 # --- CONFIGURATION & UI STYLING ---
 st.set_page_config(layout="wide", page_title="Drishyam AI Co-Pilot", initial_sidebar_state="expanded")
 
-# --- "COMMAND CENTER" UI - CUSTOM CSS (UNCHANGED) ---
+# --- "COMMAND CENTER" UI - CUSTOM CSS (WITH FIX FOR DISABLED BUTTONS) ---
 st.markdown("""
 <style>
     /* Hide Streamlit's default branding */
@@ -45,6 +45,12 @@ st.markdown("""
         background-color: #1c2128;
         color: #c9d1d9;
     }
+    /* THIS IS THE FIX: Style for disabled buttons */
+    .stButton>button:disabled, .stDownloadButton>button:disabled {
+        color: #444 !important;
+        background-color: transparent !important;
+        cursor: not-allowed;
+    }
     /* Custom Metric Card Styling */
     [data-testid="stMetric"] {
         background-color: #161b22;
@@ -53,29 +59,31 @@ st.markdown("""
         padding: 15px;
     }
     [data-testid="stMetricValue"] {
-        color: #58a6ff; /* A vibrant blue for metrics */
-    }
-    /* Main title styling */
-    h1 {
         color: #58a6ff;
     }
+    h1 { color: #58a6ff; }
 </style>
 """, unsafe_allow_html=True)
 
 # --- SECURE API KEY MANAGEMENT ---
-YOUR_GOOGLE_API_KEY = st.secrets["GOOGLE_API_KEY"]
+try:
+    YOUR_GOOGLE_API_KEY = st.secrets["GOOGLE_API_KEY"]
+except (FileNotFoundError, KeyError):
+    st.error("API Key not found. Please add your GOOGLE_API_KEY to your Streamlit secrets.")
+    YOUR_GOOGLE_API_KEY = None
 # --------------------------------
 
-# --- BACKEND INITIALIZATION (WITH BUG FIX) ---
+# --- BACKEND INITIALIZATION & FUNCTIONS (UNCHANGED) ---
 try:
-    genai.configure(api_key=YOUR_GOOGLE_API_KEY)
-    # --- CHANGE #1: CRITICAL BUG FIX - CORRECTED THE MODEL NAME ---
-    model = genai.GenerativeModel('gemini-2.5-flash')
+    if YOUR_GOOGLE_API_KEY:
+        genai.configure(api_key=YOUR_GOOGLE_API_KEY)
+        model = genai.GenerativeModel('gemini-1.5-pro-latest')
+    else:
+        model = None
 except Exception as e:
-    st.error(f"Error configuring AI model. Please check API key. Details: {e}")
+    st.error(f"Error configuring AI model. Details: {e}")
     model = None
 
-# --- BACKEND CODE (UNCHANGED FROM YOUR VERSION) ---
 nlp = spacy.load('en_core_web_sm')
 SUSPICIOUS_KEYWORDS = ['parcel', 'meeting', 'samaan', 'payment', 'delivery', 'weapon', 'attack', 'shipment', 'guest']
 STOP_WORDS = ['a', 'an', 'the', 'in', 'on', 'for', 'of', 'is', 'are', 'was', 'were', 'show', 'me', 'find', 'about', 'records', 'containing', 'summarize', 'involving', 'person', 'named', 'chats', 'who', 'what', 'where', 'when', 'why', 'how', 'via', 'with', 'tell', 'list', 'all', 'communications', 'with', 'foreign', 'numbers']
@@ -92,7 +100,8 @@ def parse_and_enrich_ufdr(uploaded_file):
     merged_df = pd.merge(chats_df, contacts_df, left_on='sender_phone', right_on='phone_number', how='left').rename(columns={'name': 'sender_name', 'alias': 'sender_alias'}).drop('phone_number', axis=1)
     merged_df = pd.merge(merged_df, contacts_df, left_on='receiver_phone', right_on='phone_number', how='left').rename(columns={'name': 'receiver_name', 'alias': 'receiver_alias'}).drop('phone_number', axis=1)
     merged_df['timestamp'] = pd.to_datetime(merged_df['timestamp'])
-    for col in ['sender_name', 'sender_alias', 'receiver_name', 'receiver_alias']: merged_df[col] = merged_df[col].fillna('Unknown')
+    for col in ['sender_name', 'sender_alias', 'receiver_name', 'receiver_alias']:
+        merged_df[col] = merged_df[col].fillna('Unknown')
     enriched_rows = []
     for index, row in merged_df.iterrows():
         text = str(row['message_text']); threat_score = sum(1 for keyword in SUSPICIOUS_KEYWORDS if keyword in text.lower()); doc = nlp(text)
@@ -171,41 +180,49 @@ def generate_formatted_report_text(query, filtered_df, case_name):
             report += (" " * (col_widths['timestamp'] + col_widths['sender'] + col_widths['receiver'] + 3) + f"{line:<{col_widths['message']}}\n")
     return report
 
-# --- "COMMAND CENTER" UI with Investigator Guidance ---
+# --- UI with Investigator Guidance and DEPLOYMENT FIX ---
 if 'page' not in st.session_state: st.session_state.page = 'Ingestion'
 
+# --- THIS IS THE DEPLOYMENT FIX: The sidebar is now permanent ---
 with st.sidebar:
     st.title("Drishyam AI Co-Pilot")
     st.caption("A prototype for the Smart India Hackathon.")
     st.write("---")
     
+    # Check if a file has been uploaded to enable/disable buttons
+    is_file_loaded = 'enriched_df' in st.session_state
+    
     st.header("Investigation Tools")
     if st.button("Home / Ingestion", use_container_width=True): st.session_state.page = 'Ingestion'
-    if 'enriched_df' in st.session_state:
-        if st.button("Mission Overview", use_container_width=True): st.session_state.page = 'Mission Overview'
-        if st.button("Intelligence Brief (Q&A)", use_container_width=True): st.session_state.page = 'Intelligence Brief'
-        if st.button("Evidence Log", use_container_width=True): st.session_state.page = 'Evidence Log'
-        if st.button("Link Analysis", use_container_width=True): st.session_state.page = 'Link Analysis'
-        if st.button("Analytics Dashboard", use_container_width=True): st.session_state.page = 'Analytics'
+    if st.button("Mission Overview", use_container_width=True, disabled=not is_file_loaded): st.session_state.page = 'Mission Overview'
+    if st.button("Intelligence Brief (Q&A)", use_container_width=True, disabled=not is_file_loaded): st.session_state.page = 'Intelligence Brief'
+    if st.button("Evidence Log", use_container_width=True, disabled=not is_file_loaded): st.session_state.page = 'Evidence Log'
+    if st.button("Link Analysis", use_container_width=True, disabled=not is_file_loaded): st.session_state.page = 'Link Analysis'
+    if st.button("Analytics Dashboard", use_container_width=True, disabled=not is_file_loaded): st.session_state.page = 'Analytics'
     
     st.write("---")
     st.header("Generate Report")
-    if 'enriched_df' in st.session_state:
-        display_df_report = st.session_state.get('display_df', st.session_state.enriched_df)
-        search_query_report = st.session_state.get('search_query', "Full Case Analysis")
-        report_data = generate_formatted_report_text(search_query_report, display_df_report, st.session_state.file_name)
-        st.download_button(label="Download Intelligence Report", data=report_data, file_name=f"Report_{st.session_state.file_name}.txt", mime="text/plain")
-    else:
-        st.info("Upload a case file to enable reporting.")
+    st.download_button(
+        label="Download Intelligence Report",
+        data=generate_formatted_report_text(
+            st.session_state.get('search_query', "Full Case Analysis"),
+            st.session_state.get('display_df', pd.DataFrame()),
+            st.session_state.get('file_name', "N/A")
+        ),
+        file_name=f"Report_{st.session_state.get('file_name', 'No_File')}.txt",
+        mime="text/plain",
+        disabled=not is_file_loaded
+    )
+# --- END OF DEPLOYMENT FIX ---
 
 # --- Main Page Content Routing ---
 if st.session_state.page == 'Ingestion':
     st.header("Case File Ingestion")
-    uploaded_file = st.file_uploader("Upload a simulated UFDR case file to begin analysis", type=['ufdr'], label_visibility="collapsed")
+    st.write("Upload a simulated UFDR case file (`.ufdr`) to begin your investigation.")
+    uploaded_file = st.file_uploader("Upload a simulated UFDR case file", type=['ufdr'], label_visibility="collapsed")
     
-    # --- CHANGE #2: ADDED GUIDANCE AND HYPE TEXT ---
     st.info("""
-        **Welcome to the Drishyam AI Co-Pilot: A Prototype for the Smart India Hackathon.**
+       **Welcome to the Drishyam AI Co-Pilot: A Prototype for the Smart India Hackathon.**
 
         This demonstration utilizes a **high-fidelity simulated UFDR case file**, as real evidence files are legally protected. The required `Case-File-001.ufdr` file has been provided along with our PPT submission for your convenience.
 
@@ -238,7 +255,6 @@ elif 'enriched_df' in st.session_state:
     
     if st.session_state.page == 'Mission Overview':
         st.header("Mission Overview")
-        # --- CHANGE #3: ADDED "WHAT TO DO NEXT" INSTRUCTION ---
         st.write("A high-level summary of the entire case file. This is the first step in any investigation.")
         col1, col2, col3 = st.columns(3)
         col1.metric("Total Messages Analyzed", f"{total_messages}")
@@ -273,12 +289,11 @@ elif 'enriched_df' in st.session_state:
             else:
                 st.info("No evidence found matching your query.")
         else:
-            # --- CHANGE #3: ADDED "WHAT TO DO NEXT" INSTRUCTION ---
             st.info("Ask a question to generate a brief. The default view will show high-threat data from the entire case.")
 
     elif st.session_state.page == 'Evidence Log':
         st.header("Evidence Log")
-        st.write("A complete, searchable log of all communications in the case file. You can sort by clicking on column headers.")
+        st.write("A complete, searchable log of all communications in the case file.")
         st.dataframe(enriched_df, use_container_width=True, height=600)
 
     elif st.session_state.page == 'Link Analysis':
