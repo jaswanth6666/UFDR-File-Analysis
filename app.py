@@ -66,10 +66,10 @@ st.markdown("""
 YOUR_GOOGLE_API_KEY = st.secrets["GOOGLE_API_KEY"]
 # --------------------------------
 
-# --- BACKEND CODE (WITH BUG FIX) ---
+# --- BACKEND INITIALIZATION (WITH BUG FIX) ---
 try:
     genai.configure(api_key=YOUR_GOOGLE_API_KEY)
-    # --- CRITICAL BUG FIX: Corrected the model name ---
+    # --- CHANGE #1: CRITICAL BUG FIX - CORRECTED THE MODEL NAME ---
     model = genai.GenerativeModel('gemini-2.5-flash')
 except Exception as e:
     st.error(f"Error configuring AI model. Please check API key. Details: {e}")
@@ -179,7 +179,6 @@ with st.sidebar:
     st.caption("A prototype for the Smart India Hackathon.")
     st.write("---")
     
-    # --- CHANGE: ADDED GUIDANCE FOR IO ---
     st.header("Investigation Tools")
     if st.button("Home / Ingestion", use_container_width=True): st.session_state.page = 'Ingestion'
     if 'enriched_df' in st.session_state:
@@ -202,38 +201,26 @@ with st.sidebar:
 # --- Main Page Content Routing ---
 if st.session_state.page == 'Ingestion':
     st.header("Case File Ingestion")
-    st.write("Upload a simulated UFDR case file (`.ufdr`) to begin your investigation.")
-    uploaded_file = st.file_uploader("Upload a simulated UFDR case file", type=['ufdr'], label_visibility="collapsed")
+    uploaded_file = st.file_uploader("Upload a simulated UFDR case file to begin analysis", type=['ufdr'], label_visibility="collapsed")
     
-    # --- CHANGE: ADDED GUIDANCE AND HYPE TEXT ---
+    # --- CHANGE #2: ADDED GUIDANCE AND HYPE TEXT ---
     st.info("""
         **Welcome to the Drishyam AI Co-Pilot: A Prototype for the Smart India Hackathon.**
 
-This demonstration utilizes a **high-fidelity simulated UFDR case file**, as real evidence is legally protected. The required `Case-File-001.ufdr` file has been provided along with our PPT submission for your convenience.
+        This demonstration utilizes a **high-fidelity simulated UFDR case file**, as real evidence files are legally protected. The required `Case-File-001.ufdr` file has been provided along with our PPT submission for your convenience.
 
-**Your mission is to upload the file and witness our AI in action.**
+        **Your mission is to upload the file and witness our AI in action.**
 
-Uploading the file will activate our multi-layered AI engine. In seconds, it will:
-*   Analyze 800+ communications for threats.
-*   Extract hundreds of critical entities (people, locations, financial accounts).
-*   Build a complete, interactive network graph of the entire conspiracy.
+        Uploading the file will activate our multi-layered AI engine. In seconds, it will:
+        - Analyze 800+ communications for threats.
+        - Extract hundreds of critical entities (people, locations, financial accounts).
+        - Build a complete, interactive network graph of the entire conspiracy.
 
----
-**To see the full power of the AI, try asking it these questions:**
-
-**To Identify Key Players:**
-*   `Who are the main suspects?`
-*   `Summarize all activity involving the Handler`
-
-**To Follow the Money Trail:**
-*   `Show me all messages about payments and UPI`
-*   `Find any crypto wallet addresses`
-
-**To Uncover the Plot:**
-*   `What is the plan for the shipment from Dubai?`
-*   `Are there any discussions about weapons or attacks?`
-
-**Upload the `Case-File-001.ufdr` file now to begin your investigation.**
+        ---
+        **To see the full power of the AI, try asking these questions in the 'Intelligence Brief' view:**
+        - `Who are the main suspects involved in payments?`
+        - `Summarize the meetings in Delhi involving the Handler`
+        - `Show me messages about parcels or shipments`
     """)
 
     if uploaded_file is not None:
@@ -251,6 +238,7 @@ elif 'enriched_df' in st.session_state:
     
     if st.session_state.page == 'Mission Overview':
         st.header("Mission Overview")
+        # --- CHANGE #3: ADDED "WHAT TO DO NEXT" INSTRUCTION ---
         st.write("A high-level summary of the entire case file. This is the first step in any investigation.")
         col1, col2, col3 = st.columns(3)
         col1.metric("Total Messages Analyzed", f"{total_messages}")
@@ -285,6 +273,7 @@ elif 'enriched_df' in st.session_state:
             else:
                 st.info("No evidence found matching your query.")
         else:
+            # --- CHANGE #3: ADDED "WHAT TO DO NEXT" INSTRUCTION ---
             st.info("Ask a question to generate a brief. The default view will show high-threat data from the entire case.")
 
     elif st.session_state.page == 'Evidence Log':
