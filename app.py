@@ -13,81 +13,45 @@ from datetime import datetime
 import textwrap
 
 # --- CONFIGURATION & UI STYLING ---
-st.session_state._sidebar_state = "expanded"
 st.set_page_config(layout="wide", page_title="Drishyam AI Co-Pilot", initial_sidebar_state="expanded")
 
-# --- "COMMAND CENTER" UI - CUSTOM CSS (WITH FIX FOR DISABLED BUTTONS) ---
+# --- "COMMAND CENTER" UI - CUSTOM CSS (UNCHANGED) ---
 st.markdown("""
 <style>
-    /* Hide Streamlit's default branding */
     #MainMenu, footer, header {visibility: hidden;}
-    /* Custom Sidebar Styling */
     [data-testid="stSidebar"] {
         background-color: #0d1117;
         border-right: 1px solid #222;
     }
     .st-emotion-cache-16txtl3 { padding: 1rem; }
-    /* Sidebar button styling */
     .stButton>button {
-        width: 100%;
-        text-align: left !important;
-        justify-content: start !important;
-        background-color: transparent;
-        border: none;
-        font-size: 1.1rem;
-        padding: 12px 15px;
-        border-radius: 8px;
-        color: #e6edf3;
+        width: 100%; text-align: left !important; justify-content: start !important;
+        background-color: transparent; border: none; font-size: 1.1rem;
+        padding: 12px 15px; border-radius: 8px; color: #e6edf3;
     }
-    .stButton>button:hover {
-        background-color: #161b22;
-    }
-    .stButton>button:focus {
-        background-color: #1c2128;
-        color: #c9d1d9;
-    }
-    /* THIS IS THE FIX: Style for disabled buttons */
+    .stButton>button:hover { background-color: #161b22; }
+    .stButton>button:focus { background-color: #1c2128; color: #c9d1d9; }
     .stButton>button:disabled, .stDownloadButton>button:disabled {
-        color: #444 !important;
-        background-color: transparent !important;
-        cursor: not-allowed;
+        color: #444 !important; background-color: transparent !important; cursor: not-allowed;
     }
-    /* Custom Metric Card Styling */
     [data-testid="stMetric"] {
-        background-color: #161b22;
-        border: 1px solid #30363d;
-        border-radius: 8px;
-        padding: 15px;
+        background-color: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 15px;
     }
-    [data-testid="stMetricValue"] {
-        color: #58a6ff;
-    }
+    [data-testid="stMetricValue"] { color: #58a6ff; }
     h1 { color: #58a6ff; }
 </style>
 """, unsafe_allow_html=True)
 
-# --- SECURE API KEY MANAGEMENT ---
+# --- SECURE API KEY MANAGEMENT & BACKEND (UNCHANGED) ---
 try:
     YOUR_GOOGLE_API_KEY = st.secrets["GOOGLE_API_KEY"]
-except (FileNotFoundError, KeyError):
-    st.error("API Key not found. Please add your GOOGLE_API_KEY to your Streamlit secrets.")
-    YOUR_GOOGLE_API_KEY = None
-# --------------------------------
-
-# --- BACKEND INITIALIZATION & FUNCTIONS (UNCHANGED) ---
-try:
-    if YOUR_GOOGLE_API_KEY:
-        genai.configure(api_key=YOUR_GOOGLE_API_KEY)
-        model = genai.GenerativeModel('gemini-2.5-flash')
-    else:
-        model = None
-except Exception as e:
-    st.error(f"Error configuring AI model. Details: {e}")
+    genai.configure(api_key=YOUR_GOOGLE_API_KEY)
+    model = genai.GenerativeModel('gemini-2.5-flash')
+except (FileNotFoundError, KeyError, Exception):
     model = None
-
 nlp = spacy.load('en_core_web_sm')
 SUSPICIOUS_KEYWORDS = ['parcel', 'meeting', 'samaan', 'payment', 'delivery', 'weapon', 'attack', 'shipment', 'guest']
-STOP_WORDS = ['a', 'an', 'the', 'in', 'on', 'for', 'of', 'is', 'are', 'was', 'were', 'show', 'me', 'find', 'about', 'records', 'containing', 'summarize', 'involving', 'person', 'named', 'chats', 'who', 'what', 'where', 'when', 'why', 'how', 'via', 'with', 'tell', 'list', 'all', 'communications', 'with', 'foreign', 'numbers']
+STOP_WORDS = ['a', 'an', 'the', 'in', 'on', 'for', 'of', 'is', 'are', 'was', 'were', 'show', 'me', 'find', 'about', 'records', 'containing', 'summarize', 'involving', 'person', 'named', 'chats', 'who', 'what', 'where', 'when', 'why', 'how', 'via', 'with', 'tell', 'list', 'all']
 @st.cache_data
 def parse_and_enrich_ufdr(uploaded_file):
     chats_data = []
@@ -207,16 +171,14 @@ def generate_formatted_report_text(query, filtered_df, case_name):
             report += (" " * (col_widths['timestamp'] + col_widths['sender'] + col_widths['receiver'] + 3) + f"{line:<{col_widths['message']}}\n")
     return report
 
-# --- UI with Investigator Guidance and DEPLOYMENT FIX ---
+# --- UI with DEPLOYMENT FIX and GLOBAL SEARCH ---
 if 'page' not in st.session_state: st.session_state.page = 'Ingestion'
 
-# --- THIS IS THE DEPLOYMENT FIX: The sidebar is now permanent ---
 with st.sidebar:
     st.title("Drishyam AI Co-Pilot")
     st.caption("A prototype for the Smart India Hackathon.")
     st.write("---")
     
-    # Check if a file has been uploaded to enable/disable buttons
     is_file_loaded = 'enriched_df' in st.session_state
     
     st.header("Investigation Tools")
@@ -234,20 +196,15 @@ with st.sidebar:
         data=generate_formatted_report_text(
             st.session_state.get('search_query', "Full Case Analysis"),
             st.session_state.get('display_df', pd.DataFrame()),
-            st.session_state.get('file_name', "N/A")
-        ),
+            st.session_state.get('file_name', "N/A")),
         file_name=f"Report_{st.session_state.get('file_name', 'No_File')}.txt",
         mime="text/plain",
-        disabled=not is_file_loaded
-    )
-# --- END OF DEPLOYMENT FIX ---
+        disabled=not is_file_loaded)
 
 # --- Main Page Content Routing ---
 if st.session_state.page == 'Ingestion':
     st.header("Case File Ingestion")
-    st.write("Upload a simulated UFDR case file (`.ufdr`) to begin your investigation.")
     uploaded_file = st.file_uploader("Upload a simulated UFDR case file", type=['ufdr'], label_visibility="collapsed")
-    
     st.info("""
        **Welcome to the Drishyam AI Co-Pilot: A Prototype for the Smart India Hackathon.**
 
@@ -278,11 +235,39 @@ if st.session_state.page == 'Ingestion':
 
 elif 'enriched_df' in st.session_state:
     enriched_df = st.session_state.enriched_df
-    total_messages, high_threat_messages, total_entities = st.session_state.overview_stats
+    
+    # --- THIS IS THE FIX: Global Filtering Logic at the Top ---
+    # The search query is now taken from the Intelligence Brief page's input
+    # and stored in session state to be used by all other pages.
+    
+    # We define a placeholder for the search bar value
+    search_query = ""
+    
+    if st.session_state.page == 'Intelligence Brief':
+        st.header("Intelligence Brief")
+        st.write("Ask a question in natural language to interrogate the data and generate AI-powered summaries.")
+        search_query = st.text_input("Ask a question...", placeholder="e.g., Who was involved in payments via UPI?", label_visibility="collapsed")
+        st.session_state.search_query = search_query # Save the query to state
+    
+    # Now, perform the filtering for ALL pages based on the saved query
+    if st.session_state.get('search_query'):
+        cleaned_query = re.sub(r'[^\w\s]', '', st.session_state.search_query.lower())
+        keywords = [word for word in cleaned_query.split() if word not in STOP_WORDS]
+        if keywords:
+            search_pattern = '|'.join(keywords)
+            display_df = enriched_df[enriched_df['message_text'].str.contains(search_pattern, case=False, na=False)]
+        else:
+            display_df = enriched_df # Show all if query is only stop words
+    else:
+        display_df = enriched_df # Default view is the full dataset
+    
+    display_df = display_df.sort_values(by='threat_score', ascending=False)
+    st.session_state.display_df = display_df
+    # --- END OF FIX ---
     
     if st.session_state.page == 'Mission Overview':
         st.header("Mission Overview")
-        st.write("A high-level summary of the entire case file. This is the first step in any investigation.")
+        total_messages, high_threat_messages, total_entities = st.session_state.overview_stats
         col1, col2, col3 = st.columns(3)
         col1.metric("Total Messages Analyzed", f"{total_messages}")
         col2.metric("High-Threat Messages", f"{high_threat_messages}")
@@ -290,55 +275,44 @@ elif 'enriched_df' in st.session_state:
         st.info("Select another analysis view from the sidebar to dive deeper into the evidence.")
 
     elif st.session_state.page == 'Intelligence Brief':
-        st.header("Intelligence Brief")
-        st.write("Ask a question in natural language to interrogate the data and generate AI-powered summaries.")
-        search_query = st.text_input("Ask a question...", placeholder="e.g., Who was involved in payments via UPI?", label_visibility="collapsed")
-        st.session_state.search_query = search_query
-        
-        if search_query:
-            cleaned_query = re.sub(r'[^\w\s]', '', search_query.lower())
-            keywords = [word for word in cleaned_query.split() if word not in STOP_WORDS]
-            if keywords: search_pattern = '|'.join(keywords); display_df = enriched_df[enriched_df['message_text'].str.contains(search_pattern, case=False, na=False)]
-            else: display_df = pd.DataFrame(columns=enriched_df.columns)
-            display_df = display_df.sort_values(by='threat_score', ascending=False)
-            st.session_state.display_df = display_df
-
+        # The search bar is already displayed above
+        if st.session_state.search_query:
             if not display_df.empty:
                 with st.container(border=True):
                     st.markdown("##### Offline AI Insights (Secure & Trusted)")
-                    offline_summary = generate_offline_summary(search_query, display_df)
+                    offline_summary = generate_offline_summary(st.session_state.search_query, display_df)
                     st.markdown(offline_summary)
                 if model is not None:
                     if st.button("Generate Advanced Narrative Summary (Online Demo)"):
                         with st.spinner("Connecting to external AI..."):
-                            online_summary = get_online_ai_summary(search_query, display_df)
+                            online_summary = get_online_ai_summary(st.session_state.search_query, display_df)
                             st.markdown(online_summary)
             else:
                 st.info("No evidence found matching your query.")
         else:
-            st.info("Ask a question to generate a brief. The default view will show high-threat data from the entire case.")
+            st.info("Ask a question to generate a brief. By default, other views show the full dataset.")
 
     elif st.session_state.page == 'Evidence Log':
         st.header("Evidence Log")
-        st.write("A complete, searchable log of all communications in the case file.")
-        st.dataframe(enriched_df, use_container_width=True, height=600)
+        st.write(f"Showing {len(display_df)} of {len(enriched_df)} total messages. Use the 'Intelligence Brief' view to search.")
+        st.dataframe(display_df, use_container_width=True, height=600)
 
     elif st.session_state.page == 'Link Analysis':
         st.header("Interconnectivity Network")
-        st.write("A visual map of all communications. Nodes with more connections are colored more brightly.")
+        st.write(f"Visualizing connections for the {len(display_df)} messages in the current view.")
         with st.spinner("Generating interactive network graph..."):
-            network_fig = generate_network_graph(enriched_df)
+            network_fig = generate_network_graph(display_df)
             if network_fig: st.plotly_chart(network_fig, use_container_width=True, height=700)
-            else: st.warning("Could not generate a network graph.")
+            else: st.warning("Could not generate a network graph for this selection.")
 
     elif st.session_state.page == 'Analytics':
         st.header("Data Analytics Dashboard")
-        st.write("An overview of key data points extracted from the entire case file.")
+        st.write(f"Displaying analytics for the {len(display_df)} messages in the current view.")
         col1, col2 = st.columns(2)
         with col1:
             with st.container(border=True):
-                st.subheader("Key Entities Found (Overall)")
-                all_entities = enriched_df['entities'].dropna().tolist(); display_entities = {}
+                st.subheader("Key Entities Found")
+                all_entities = display_df['entities'].dropna().tolist(); display_entities = {}
                 for entity_dict in all_entities:
                     for entity_type, entity_value in entity_dict.items():
                         if entity_type not in display_entities: display_entities[entity_type] = set()
@@ -350,6 +324,7 @@ elif 'enriched_df' in st.session_state:
                         st.markdown(f"**{entity_type.replace('_', ' ')}**"); st.markdown(f"> {', '.join(list(entity_set))}")
         with col2:
             with st.container(border=True):
-                st.subheader("Communication Timeline (Overall)")
-                fig = px.histogram(enriched_df, x='timestamp', title="Message Frequency Over Time", nbins=50); fig.update_layout(bargap=0.2, plot_bgcolor='#161b22')
-                st.plotly_chart(fig, use_container_width=True)
+                st.subheader("Communication Timeline")
+                if not display_df.empty:
+                    fig = px.histogram(display_df, x='timestamp', title="Message Frequency Over Time", nbins=30); fig.update_layout(bargap=0.2, plot_bgcolor='#161b22')
+                    st.plotly_chart(fig, use_container_width=True)
