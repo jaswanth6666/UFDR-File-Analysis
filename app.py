@@ -13,32 +13,31 @@ from datetime import datetime
 import textwrap
 
 # --- CONFIGURATION & UI STYLING ---
-st.set_page_config(layout="wide", page_title="Drishyam AI Co-Pilot", initial_sidebar_state="expanded")
+st.set_page_config(layout="wide", page_title="Drishyam AI Co-Pilot", initial_sidebar_state="auto")
 
-# --- "COMMAND CENTER" UI - CUSTOM CSS (UNCHANGED) ---
+# Custom CSS for the "Mission Control" look
 st.markdown("""
 <style>
     #MainMenu, footer, header {visibility: hidden;}
-    [data-testid="stSidebar"] {
-        background-color: #0d1117;
-        border-right: 1px solid #222;
-    }
-    .st-emotion-cache-16txtl3 { padding: 1rem; }
-    .stButton>button {
-        width: 100%; text-align: left !important; justify-content: start !important;
-        background-color: transparent; border: none; font-size: 1.1rem;
-        padding: 12px 15px; border-radius: 8px; color: #e6edf3;
-    }
-    .stButton>button:hover { background-color: #161b22; }
-    .stButton>button:focus { background-color: #1c2128; color: #c9d1d9; }
-    .stButton>button:disabled, .stDownloadButton>button:disabled {
-        color: #444 !important; background-color: transparent !important; cursor: not-allowed;
+    .main .block-container {
+        padding-top: 2rem; padding-bottom: 2rem; padding-left: 5rem; padding-right: 5rem;
     }
     [data-testid="stMetric"] {
-        background-color: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 15px;
+        background-color: #1a1b25;
+        border: 1px solid #4A4A4A;
+        border-radius: 10px;
+        padding: 15px;
     }
-    [data-testid="stMetricValue"] { color: #58a6ff; }
-    h1 { color: #58a6ff; }
+    .st-emotion-cache-1gulkj5 {
+        border: 2px dashed #4A4A4A;
+        border-radius: 10px;
+        background-color: #1a1b25;
+    }
+    .stTabs [data-baseweb="tab-list"] { gap: 24px; }
+    .stTabs [data-baseweb="tab"] {
+        height: 50px; background-color: transparent; border-radius: 4px 4px 0px 0px; gap: 8px;
+    }
+    .stTabs [aria-selected="true"] { background-color: #262730; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -96,7 +95,7 @@ def get_online_ai_summary(query, filtered_df):
     if model is None or filtered_df.empty: return "Online AI model not available or no data to summarize."
     chat_context = ""
     for index, row in filtered_df.head(25).iterrows(): chat_context += f"- {row['timestamp']}: {row['sender_name']} to {row['receiver_name']}: {row['message_text']}\n"
-    prompt =  f"""
+    prompt = f"""
     **[YOUR TASK]**
     Your ONLY job is to act as a Specialized AI Forensic Analyst and generate a concise intelligence summary based *exclusively* on the evidence provided.
 
@@ -123,6 +122,7 @@ def get_online_ai_summary(query, filtered_df):
 
     Generate the intelligence summary now.
     """
+
     try:
         response = model.generate_content(prompt); return response.text
     except Exception as e:
@@ -135,16 +135,16 @@ def generate_network_graph(df):
     pos = nx.spring_layout(G, k=0.5, iterations=50)
     edge_x, edge_y = [], [];
     for edge in G.edges(): x0, y0 = pos[edge[0]]; x1, y1 = pos[edge[1]]; edge_x.extend([x0, x1, None]); edge_y.extend([y0, y1, None])
-    edge_trace = go.Scatter(x=edge_x, y=edge_y, line=dict(width=0.5, color='#555'), hoverinfo='none', mode='lines')
+    edge_trace = go.Scatter(x=edge_x, y=edge_y, line=dict(width=0.5, color='#888'), hoverinfo='none', mode='lines')
     node_x, node_y, node_text = [], [], []
     for node in G.nodes(): x, y = pos[node]; node_x.append(x); node_y.append(y); node_text.append(str(node))
-    node_trace = go.Scatter(x=node_x, y=node_y, mode='markers', hoverinfo='text', text=node_text, marker=dict(showscale=True, colorscale='deep', reversescale=True, color=[], size=12, colorbar=dict(thickness=15, title='Node Connections', xanchor='left', title_side='right'), line=dict(color='cyan', width=2)))
+    node_trace = go.Scatter(x=node_x, y=node_y, mode='markers', hoverinfo='text', text=node_text, marker=dict(showscale=True, colorscale='YlGnBu', reversescale=True, color=[], size=10, colorbar=dict(thickness=15, title='Node Connections', xanchor='left', title_side='right'), line_width=2))
     node_adjacencies, node_info = [], []
     for node, adjacencies in enumerate(G.adjacency()):
         node_adjacencies.append(len(adjacencies[1])); node_info.append(f'{node_text[node]}<br># of connections: {str(len(adjacencies[1]))}')
     node_trace.marker.color = node_adjacencies; node_trace.text = node_info
-    fig = go.Figure(data=[edge_trace, node_trace], layout=go.Layout(title=dict(text='Interconnectivity Network', font=dict(size=18)), showlegend=False, hovermode='closest', margin=dict(b=20,l=5,r=5,t=40), xaxis=dict(showgrid=False, zeroline=False, showticklabels=False), yaxis=dict(showgrid=False, zeroline=False, showticklabels=False)))
-    fig.update_layout(plot_bgcolor='#161b22', paper_bgcolor='#0d1117', title_font_color='#e6edf3', font_color='#e6edf3')
+    fig = go.Figure(data=[edge_trace, node_trace], layout=go.Layout(title=dict(text='<br>Interconnectivity Network', font=dict(size=16)), showlegend=False, hovermode='closest', margin=dict(b=20,l=5,r=5,t=40), annotations=[dict(text="Drag nodes to rearrange. Hover for details.", showarrow=False, xref="paper", yref="paper", x=0.005, y=-0.002)], xaxis=dict(showgrid=False, zeroline=False, showticklabels=False), yaxis=dict(showgrid=False, zeroline=False, showticklabels=False)))
+    fig.update_layout(plot_bgcolor='#1a1b25', paper_bgcolor='#0E1117', title_font_color='#FAFAFA', font_color='#FAFAFA')
     return fig
 def calculate_mission_overview(df):
     total_messages = len(df)
@@ -171,42 +171,27 @@ def generate_formatted_report_text(query, filtered_df, case_name):
             report += (" " * (col_widths['timestamp'] + col_widths['sender'] + col_widths['receiver'] + 3) + f"{line:<{col_widths['message']}}\n")
     return report
 
-# --- UI with DEPLOYMENT FIX and GLOBAL SEARCH ---
-if 'page' not in st.session_state: st.session_state.page = 'Ingestion'
-
+# --- UI with Stable Sidebar and Main Page Tabs ---
 with st.sidebar:
     st.title("Drishyam AI Co-Pilot")
-    st.caption("A prototype for the Smart India Hackathon.")
+    st.info("A prototype built for the Smart India Hackathon.")
     st.write("---")
-    
-    is_file_loaded = 'enriched_df' in st.session_state
-    
-    st.header("Investigation Tools")
-    if st.button("Home / Ingestion", use_container_width=True): st.session_state.page = 'Ingestion'
-    if st.button("Mission Overview", use_container_width=True, disabled=not is_file_loaded): st.session_state.page = 'Mission Overview'
-    if st.button("Intelligence Brief (Q&A)", use_container_width=True, disabled=not is_file_loaded): st.session_state.page = 'Intelligence Brief'
-    if st.button("Evidence Log", use_container_width=True, disabled=not is_file_loaded): st.session_state.page = 'Evidence Log'
-    if st.button("Link Analysis", use_container_width=True, disabled=not is_file_loaded): st.session_state.page = 'Link Analysis'
-    if st.button("Analytics Dashboard", use_container_width=True, disabled=not is_file_loaded): st.session_state.page = 'Analytics'
-    
-    st.write("---")
-    st.header("Generate Report")
-    st.download_button(
-        label="Download Intelligence Report",
-        data=generate_formatted_report_text(
-            st.session_state.get('search_query', "Full Case Analysis"),
-            st.session_state.get('display_df', pd.DataFrame()),
-            st.session_state.get('file_name', "N/A")),
-        file_name=f"Report_{st.session_state.get('file_name', 'No_File')}.txt",
-        mime="text/plain",
-        disabled=not is_file_loaded)
+    if 'enriched_df' in st.session_state:
+        st.header("Generate Report")
+        report_df = st.session_state.get('display_df', st.session_state.enriched_df)
+        report_query = st.session_state.get('search_query', "High-Threat Message Analysis")
+        report_data = generate_formatted_report_text(report_query, report_df, st.session_state.file_name)
+        st.download_button(
+            label="Download Intelligence Report",
+            data=report_data,
+            file_name=f"Intelligence_Report_{st.session_state.file_name}.txt",
+            mime="text/plain"
+        )
 
-# --- Main Page Content Routing ---
-if st.session_state.page == 'Ingestion':
-    st.header("Case File Ingestion")
-    uploaded_file = st.file_uploader("Upload a simulated UFDR case file", type=['ufdr'], label_visibility="collapsed")
-    st.info("""
-       **Welcome to the Drishyam AI Co-Pilot: A Prototype for the Smart India Hackathon.**
+st.title("Case File Ingestion")
+uploaded_file = st.file_uploader("Upload a simulated UFDR case file to begin analysis", type=['ufdr'], label_visibility="collapsed")
+st.info("""
+        **Welcome to the Drishyam AI Co-Pilot: A Prototype for the Smart India Hackathon.**
 
         This demonstration utilizes a **high-fidelity simulated UFDR case file**, as real evidence files are legally protected. The required `Case-File-001.ufdr` file has been provided along with our PPT submission for your convenience.
 
@@ -218,96 +203,73 @@ if st.session_state.page == 'Ingestion':
         - Build a complete, interactive network graph of the entire conspiracy.
 
         ---
-        **To see the full power of the AI, try asking these questions in the 'Intelligence Brief' view:**
+        **To see the full power of the AI, try asking these questions in the 'Intelligence Brief (Q&A)' view:**
         - `Who are the main suspects involved in payments?`
         - `Summarize the meetings in Delhi involving the Handler`
         - `Show me messages about parcels or shipments`
     """)
-
-    if uploaded_file is not None:
+if uploaded_file is not None:
+    if 'enriched_df' not in st.session_state or st.session_state.get('file_name') != uploaded_file.name:
         with st.spinner(f"Parsing and analyzing '{uploaded_file.name}'..."):
             enriched_df = parse_and_enrich_ufdr(uploaded_file)
             st.session_state.enriched_df = enriched_df
             st.session_state.file_name = uploaded_file.name
             st.session_state.overview_stats = calculate_mission_overview(enriched_df)
-            st.session_state.page = 'Mission Overview'
-            st.rerun()
-
-elif 'enriched_df' in st.session_state:
+    
     enriched_df = st.session_state.enriched_df
+    total_messages, high_threat_messages, total_entities = st.session_state.overview_stats
+
+    st.success(f"Successfully ingested and analyzed '{uploaded_file.name}'.")
     
-    # --- THIS IS THE FIX: Global Filtering Logic at the Top ---
-    # The search query is now taken from the Intelligence Brief page's input
-    # and stored in session state to be used by all other pages.
-    
-    # We define a placeholder for the search bar value
-    search_query = ""
-    
-    if st.session_state.page == 'Intelligence Brief':
-        st.header("Intelligence Brief")
-        st.write("Ask a question in natural language to interrogate the data and generate AI-powered summaries.")
-        search_query = st.text_input("Ask a question...", placeholder="e.g., Who was involved in payments via UPI?", label_visibility="collapsed")
-        st.session_state.search_query = search_query # Save the query to state
-    
-    # Now, perform the filtering for ALL pages based on the saved query
-    if st.session_state.get('search_query'):
-        cleaned_query = re.sub(r'[^\w\s]', '', st.session_state.search_query.lower())
+    st.header("Mission Overview")
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Total Messages Analyzed", f"{total_messages}")
+    col2.metric("High-Threat Messages", f"{high_threat_messages}")
+    col3.metric("Total Entities Extracted", f"{total_entities}")
+    st.write("---")
+
+    search_query = st.text_input("Ask a question about the data...", placeholder="e.g., list all communications with foreign numbers")
+    st.session_state.search_query = search_query
+
+    if search_query:
+        cleaned_query = re.sub(r'[^\w\s]', '', search_query.lower())
         keywords = [word for word in cleaned_query.split() if word not in STOP_WORDS]
-        if keywords:
-            search_pattern = '|'.join(keywords)
-            display_df = enriched_df[enriched_df['message_text'].str.contains(search_pattern, case=False, na=False)]
-        else:
-            display_df = enriched_df # Show all if query is only stop words
+        if keywords: search_pattern = '|'.join(keywords); display_df = enriched_df[enriched_df['message_text'].str.contains(search_pattern, case=False, na=False)]
+        else: display_df = pd.DataFrame(columns=enriched_df.columns)
     else:
-        display_df = enriched_df # Default view is the full dataset
-    
+        display_df = enriched_df[enriched_df['threat_score'] > 0]
+
     display_df = display_df.sort_values(by='threat_score', ascending=False)
     st.session_state.display_df = display_df
-    # --- END OF FIX ---
-    
-    if st.session_state.page == 'Mission Overview':
-        st.header("Mission Overview")
-        total_messages, high_threat_messages, total_entities = st.session_state.overview_stats
-        col1, col2, col3 = st.columns(3)
-        col1.metric("Total Messages Analyzed", f"{total_messages}")
-        col2.metric("High-Threat Messages", f"{high_threat_messages}")
-        col3.metric("Total Entities Extracted", f"{total_entities}")
-        st.info("Select another analysis view from the sidebar to dive deeper into the evidence.")
 
-    elif st.session_state.page == 'Intelligence Brief':
-        # The search bar is already displayed above
-        if st.session_state.search_query:
-            if not display_df.empty:
-                with st.container(border=True):
-                    st.markdown("##### Offline AI Insights (Secure & Trusted)")
-                    offline_summary = generate_offline_summary(st.session_state.search_query, display_df)
-                    st.markdown(offline_summary)
-                if model is not None:
-                    if st.button("Generate Advanced Narrative Summary (Online Demo)"):
-                        with st.spinner("Connecting to external AI..."):
-                            online_summary = get_online_ai_summary(st.session_state.search_query, display_df)
-                            st.markdown(online_summary)
-            else:
-                st.info("No evidence found matching your query.")
+    tab1, tab2, tab3, tab4 = st.tabs(["Intelligence Brief", "Evidence Log", "Link Analysis", "Analytics"])
+
+    with tab1:
+        if search_query and not display_df.empty:
+            with st.container(border=True):
+                offline_summary = generate_offline_summary(search_query, display_df)
+                st.markdown(offline_summary)
+            if model is not None:
+                if st.button("Generate Advanced Narrative Summary (Online Demo)"):
+                    with st.spinner("Connecting to external AI..."):
+                        online_summary = get_online_ai_summary(search_query, display_df)
+                        st.markdown(online_summary)
+        elif search_query and display_df.empty:
+            st.info("No evidence found matching your query.")
         else:
-            st.info("Ask a question to generate a brief. By default, other views show the full dataset.")
+            st.info("Ask a question in the search bar above to generate an AI-powered intelligence brief. The default view shows all high-threat messages.")
 
-    elif st.session_state.page == 'Evidence Log':
-        st.header("Evidence Log")
-        st.write(f"Showing {len(display_df)} of {len(enriched_df)} total messages. Use the 'Intelligence Brief' view to search.")
-        st.dataframe(display_df, use_container_width=True, height=600)
+    with tab2:
+        st.dataframe(display_df[['timestamp', 'sender_name', 'receiver_name', 'message_text', 'threat_score']], use_container_width=True, height=600)
 
-    elif st.session_state.page == 'Link Analysis':
-        st.header("Interconnectivity Network")
-        st.write(f"Visualizing connections for the {len(display_df)} messages in the current view.")
+    with tab3:
         with st.spinner("Generating interactive network graph..."):
-            network_fig = generate_network_graph(display_df)
-            if network_fig: st.plotly_chart(network_fig, use_container_width=True, height=700)
+            graph_df = display_df if search_query else enriched_df
+            network_fig = generate_network_graph(graph_df)
+            if network_fig: st.plotly_chart(network_fig, use_container_width=True)
             else: st.warning("Could not generate a network graph for this selection.")
 
-    elif st.session_state.page == 'Analytics':
-        st.header("Data Analytics Dashboard")
-        st.write(f"Displaying analytics for the {len(display_df)} messages in the current view.")
+    with tab4:
         col1, col2 = st.columns(2)
         with col1:
             with st.container(border=True):
@@ -321,10 +283,12 @@ elif 'enriched_df' in st.session_state:
                 if not display_entities: st.info("No key entities found.")
                 else:
                     for entity_type, entity_set in display_entities.items():
-                        st.markdown(f"**{entity_type.replace('_', ' ')}**"); st.markdown(f"> {', '.join(list(entity_set))}")
+                        st.markdown(f"**{entity_type.replace('_', ' ')}**"); st.markdown(f"> {', '.join(list(entity_set)[:5])}")
         with col2:
             with st.container(border=True):
                 st.subheader("Communication Timeline")
                 if not display_df.empty:
-                    fig = px.histogram(display_df, x='timestamp', title="Message Frequency Over Time", nbins=30); fig.update_layout(bargap=0.2, plot_bgcolor='#161b22')
+                    fig = px.histogram(display_df, x='timestamp', title="Message Frequency Over Time", nbins=30); fig.update_layout(bargap=0.2, plot_bgcolor='#1a1b25')
                     st.plotly_chart(fig, use_container_width=True)
+else:
+    st.info("Please upload a simulated UFDR file to begin analysis.")
