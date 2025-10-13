@@ -13,6 +13,7 @@ from datetime import datetime
 import textwrap
 
 # --- CONFIGURATION & UI STYLING ---
+st.session_state._sidebar_state = "expanded"
 st.set_page_config(layout="wide", page_title="Drishyam AI Co-Pilot", initial_sidebar_state="expanded")
 
 # --- "COMMAND CENTER" UI - CUSTOM CSS (WITH FIX FOR DISABLED BUTTONS) ---
