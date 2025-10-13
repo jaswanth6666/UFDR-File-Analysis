@@ -132,7 +132,33 @@ def get_online_ai_summary(query, filtered_df):
     if model is None or filtered_df.empty: return "Online AI model not available or no data to summarize."
     chat_context = ""
     for index, row in filtered_df.head(25).iterrows(): chat_context += f"- {row['timestamp']}: {row['sender_name']} to {row['receiver_name']}: {row['message_text']}\n"
-    prompt = f"""**ROLE:** You are a Specialized AI Forensic Analyst..."""
+    prompt =  f"""
+    **[YOUR TASK]**
+    Your ONLY job is to act as a Specialized AI Forensic Analyst and generate a concise intelligence summary based *exclusively* on the evidence provided.
+
+    **[CONTEXT]**
+    An investigator has asked a question about a forensic report. Your system has found the most relevant chat messages as evidence.
+
+    **[INVESTIGATOR'S QUERY]:**
+    "{query}"
+
+    **[RELEVANT EVIDENCE LOG]:**
+    {chat_context}
+
+    **[STRICT INSTRUCTIONS & OUTPUT FORMAT]**
+    1.  **DO NOT** introduce yourself.
+    2.  **DO NOT** explain your capabilities, purpose, or ethical principles.
+    3.  **DO NOT** ask how you can help.
+    4.  **IMMEDIATELY** begin your response with the summary.
+    5.  Base your answer **ONLY** on the evidence provided in the log. Do not add any external information.
+    6.  The summary MUST follow this exact format:
+        - **Main Subject:** A one-sentence summary of the main topic.
+        - **Key Entities Involved:** List the key people, locations, or financial accounts mentioned in the evidence.
+        - **Suspicious Activity:** Note any potential illegal or suspicious activities discussed in the evidence.
+        - **Suggested Next Steps:** Based on the evidence, suggest what the investigator should look for next.
+
+    Generate the intelligence summary now.
+    """
     try:
         response = model.generate_content(prompt); return response.text
     except Exception as e:

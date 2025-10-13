@@ -1,4 +1,5 @@
 venv/
 .streamlit/
+Screenshots/
 __pycache__/
 *.pyc
