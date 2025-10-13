@@ -78,7 +78,7 @@ except (FileNotFoundError, KeyError):
 try:
     if YOUR_GOOGLE_API_KEY:
         genai.configure(api_key=YOUR_GOOGLE_API_KEY)
-        model = genai.GenerativeModel('gemini-1.5-pro-latest')
+        model = genai.GenerativeModel('gemini-2.5-flash')
     else:
         model = None
 except Exception as e:
